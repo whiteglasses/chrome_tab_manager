@@ -131,6 +131,12 @@ document.addEventListener("DOMContentLoaded", () => {
     titleSpanEl.title = tab.url || "";
     li.appendChild(titleSpanEl);
 
+    li.addEventListener("click", (event) => {
+      // Don't activate if the close button was clicked
+      if (event.target.closest(".close-tab-btn")) return;
+      activateTab(tab);
+    });
+
     const closeBtn = document.createElement("button");
     closeBtn.className = "close-tab-btn";
     closeBtn.textContent = "×";
@@ -187,12 +193,29 @@ document.addEventListener("DOMContentLoaded", () => {
       if (chrome.runtime.lastError) {
         console.error(
           "Failed to close group:",
-          chrome.runtime.lastError.message
+          chrome.runtime.lastError.message,
         );
         return;
       }
 
       detailsEl.remove();
+    });
+  }
+
+  /**
+   * Activates a tab without focusing its window,
+   * so the popup stays on top and visible.
+   *
+   * @param {chrome.tabs.Tab} tab
+   */
+  function activateTab(tab) {
+    chrome.tabs.update(tab.id, { active: true }, () => {
+      if (chrome.runtime.lastError) {
+        console.error(
+          "Failed to activate tab:",
+          chrome.runtime.lastError.message,
+        );
+      }
     });
   }
 
