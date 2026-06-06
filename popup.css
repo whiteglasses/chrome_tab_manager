@@ -7,7 +7,14 @@
     box-sizing: border-box;
 }
 
+html,
 body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
     font-family:
         -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
         sans-serif;
@@ -17,9 +24,9 @@ body {
     width: 320px;
 }
 
-/* Scrollable container */
+/* Scrollable container - fills the full popup height */
 #groups-container {
-    max-height: 500px;
+    flex: 1;
     overflow-y: auto;
     padding: 8px;
 }

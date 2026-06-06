@@ -14,6 +14,9 @@ chrome.action.onClicked.addListener(() => {
 
 const POPUP_WIDTH = 340;
 const POPUP_HEIGHT = 520;
+const MIN_POPUP_HEIGHT = 520;
+const POPUP_TOP_OFFSET = 90;
+const POPUP_BOTTOM_MARGIN = 8;
 
 function createPopup() {
   // Get the current browser window to position the popup near the toolbar button
@@ -38,14 +41,20 @@ function createPopup() {
     // Position popup near the top-right of the browser window
     // where the extension toolbar button is located
     const left = Math.max(0, win.left + (win.width || 800) - POPUP_WIDTH - 30);
-    const top = Math.max(0, (win.top || 0) + 90);
+    const top = Math.max(0, (win.top || 0) + POPUP_TOP_OFFSET);
+
+    // Calculate adaptive height: fill from popup top to window bottom,
+    // but at least the minimum height
+    const windowBottom = (win.top || 0) + (win.height || 800);
+    const availableHeight = windowBottom - top - POPUP_BOTTOM_MARGIN;
+    const height = Math.max(MIN_POPUP_HEIGHT, Math.round(availableHeight));
 
     chrome.windows.create(
       {
         url: "popup.html",
         type: "popup",
         width: POPUP_WIDTH,
-        height: POPUP_HEIGHT,
+        height: height,
         left: Math.round(left),
         top: Math.round(top),
         focused: true,
