@@ -2,38 +2,66 @@
 let popupWindowId = null;
 
 chrome.action.onClicked.addListener(() => {
-  // If a popup is already open, focus it instead of creating a new one
+  // If a popup is already open, close it
   if (popupWindowId !== null) {
-    chrome.windows.update(popupWindowId, { focused: true }, (window) => {
-      if (chrome.runtime.lastError) {
-        // Window was closed, clear the reference and create a new one
-        popupWindowId = null;
-        createPopup();
-      }
-    });
+    chrome.windows.remove(popupWindowId);
+    popupWindowId = null;
     return;
   }
 
   createPopup();
 });
 
+const POPUP_WIDTH = 340;
+const POPUP_HEIGHT = 520;
+
 function createPopup() {
-  chrome.windows.create(
-    {
-      url: "popup.html",
-      type: "popup",
-      width: 340,
-      height: 520,
-      focused: true,
-    },
-    (window) => {
-      if (chrome.runtime.lastError) {
-        console.error("Failed to create popup:", chrome.runtime.lastError.message);
-        return;
-      }
-      popupWindowId = window.id;
+  // Get the current browser window to position the popup near the toolbar button
+  chrome.windows.getLastFocused({}, (win) => {
+    if (chrome.runtime.lastError || !win) {
+      // Fallback: center of screen
+      chrome.windows.create(
+        {
+          url: "popup.html",
+          type: "popup",
+          width: POPUP_WIDTH,
+          height: POPUP_HEIGHT,
+          focused: true,
+        },
+        (window) => {
+          if (!chrome.runtime.lastError) popupWindowId = window.id;
+        },
+      );
+      return;
     }
-  );
+
+    // Position popup near the top-right of the browser window
+    // where the extension toolbar button is located
+    const left = Math.max(0, win.left + (win.width || 800) - POPUP_WIDTH - 30);
+    const top = Math.max(0, (win.top || 0) + 90);
+
+    chrome.windows.create(
+      {
+        url: "popup.html",
+        type: "popup",
+        width: POPUP_WIDTH,
+        height: POPUP_HEIGHT,
+        left: Math.round(left),
+        top: Math.round(top),
+        focused: true,
+      },
+      (window) => {
+        if (chrome.runtime.lastError) {
+          console.error(
+            "Failed to create popup:",
+            chrome.runtime.lastError.message,
+          );
+          return;
+        }
+        popupWindowId = window.id;
+      },
+    );
+  });
 }
 
 // Clear the reference when the popup window is closed
