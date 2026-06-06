@@ -1,8 +1,12 @@
 document.addEventListener("DOMContentLoaded", () => {
   const container = document.getElementById("groups-container");
 
-  // Fetch all tabs and render them grouped by domain
-  chrome.tabs.query({}, (tabs) => {
+  // Get the browser window ID passed from the background script
+  const params = new URLSearchParams(window.location.search);
+  const windowId = Number(params.get("windowId"));
+
+  // Fetch tabs from the browser window the extension was called from
+  chrome.tabs.query({ windowId: windowId }, (tabs) => {
     if (chrome.runtime.lastError) {
       container.innerHTML = `<div class="empty-state">Error: ${chrome.runtime.lastError.message}</div>`;
       return;
@@ -10,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const groups = groupByDomain(tabs);
     renderGroups(groups);
+    setupFilter();
   });
 
   /**
@@ -148,6 +153,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function createTabItem(tab, detailsEl, ulEl, titleSpan) {
     const li = document.createElement("li");
 
+    // Store tab data for filtering
+    li.dataset.title = (tab.title || "").toLowerCase();
+    li.dataset.url = (tab.url || "").toLowerCase();
+
     const titleSpanEl = document.createElement("span");
     titleSpanEl.className = "tab-title";
     titleSpanEl.textContent = tab.title || tab.url || "Untitled";
@@ -252,5 +261,68 @@ document.addEventListener("DOMContentLoaded", () => {
     const currentText = titleSpan.textContent;
     const domain = currentText.replace(/\s*\(\d+\)\s*$/, "");
     titleSpan.textContent = `${domain} (${count})`;
+  }
+
+  /**
+   * Sets up the filter input to show/hide tabs as the user types.
+   * Matches against tab titles and URLs (case-insensitive).
+   */
+  function setupFilter() {
+    const filterInput = document.getElementById("filter-input");
+    const clearBtn = document.getElementById("filter-clear-btn");
+
+    function applyFilter() {
+      const query = filterInput.value.trim().toLowerCase();
+
+      // Toggle clear button visibility
+      clearBtn.style.display = query ? "block" : "none";
+
+      const allGroups = container.querySelectorAll("details");
+
+      for (const group of allGroups) {
+        const items = group.querySelectorAll("li");
+        let visibleCount = 0;
+
+        for (const item of items) {
+          const title = item.dataset.title || "";
+          const url = item.dataset.url || "";
+
+          if (!query || title.includes(query) || url.includes(query)) {
+            item.style.display = "";
+            visibleCount++;
+          } else {
+            item.style.display = "none";
+          }
+        }
+
+        // Show group only if it has visible items
+        group.style.display = visibleCount === 0 ? "none" : "";
+      }
+
+      // Check if any group has visible items
+      const anyVisible = [...container.querySelectorAll("details")].some(
+        (g) => g.style.display !== "none",
+      );
+
+      let emptyState = container.querySelector(".empty-state");
+      if (!anyVisible && query) {
+        if (!emptyState) {
+          emptyState = document.createElement("div");
+          emptyState.className = "empty-state";
+          emptyState.textContent = "No matching tabs";
+          container.appendChild(emptyState);
+        }
+      } else if (emptyState) {
+        emptyState.remove();
+      }
+    }
+
+    filterInput.addEventListener("input", applyFilter);
+
+    clearBtn.addEventListener("click", () => {
+      filterInput.value = "";
+      filterInput.focus();
+      applyFilter();
+    });
   }
 });

@@ -49,9 +49,12 @@ function createPopup() {
     const availableHeight = windowBottom - top - POPUP_BOTTOM_MARGIN;
     const height = Math.max(MIN_POPUP_HEIGHT, Math.round(availableHeight));
 
+    // Pass the browser window ID so the popup can query tabs from the right window
+    const popupUrl = `popup.html?windowId=${win.id}`;
+
     chrome.windows.create(
       {
-        url: "popup.html",
+        url: popupUrl,
         type: "popup",
         width: POPUP_WIDTH,
         height: height,

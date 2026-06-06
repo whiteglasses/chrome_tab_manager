@@ -1,13 +1,28 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tab Grouper</title>
-  <link rel="stylesheet" href="popup.css" />
-</head>
-<body>
-  <div id="groups-container"></div>
-  <script src="popup.js"></script>
-</body>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Tab Grouper</title>
+        <link rel="stylesheet" href="popup.css" />
+    </head>
+    <body>
+        <div class="filter-bar">
+            <input
+                type="text"
+                id="filter-input"
+                placeholder="Filter tabs by title or URL..."
+                autocomplete="off"
+            />
+            <button
+                id="filter-clear-btn"
+                class="filter-clear-btn"
+                title="Clear filter"
+            >
+                ×
+            </button>
+        </div>
+        <div id="groups-container"></div>
+        <script src="popup.js"></script>
+    </body>
 </html>

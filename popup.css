@@ -24,6 +24,68 @@ body {
     width: 320px;
 }
 
+/* Filter bar */
+.filter-bar {
+    position: relative;
+    margin: 8px 8px 0 8px;
+    flex-shrink: 0;
+}
+
+#filter-input {
+    width: 100%;
+    padding: 8px 28px 8px 10px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: inherit;
+    background: #fafafa;
+    outline: none;
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+}
+
+#filter-input:focus {
+    border-color: #1565c0;
+    background: #ffffff;
+}
+
+#filter-input::placeholder {
+    color: #999999;
+}
+
+/* Clear filter button */
+.filter-clear-btn {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: #999999;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: center;
+    cursor: pointer;
+    display: none;
+    transition:
+        color 0.15s,
+        background 0.15s;
+}
+
+.filter-clear-btn:hover {
+    background: #e0e0e0;
+    color: #333333;
+}
+
+#filter-input:not(:placeholder-shown) ~ .filter-clear-btn {
+    display: block;
+}
+
 /* Scrollable container - fills the full popup height */
 #groups-container {
     flex: 1;
