@@ -13,33 +13,56 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /**
-   * Groups an array of Tab objects by their hostname.
-   * Tabs with invalid URLs or internal pages go into "Other".
+   * Extracts the main domain from a hostname by stripping subdomains.
+   * e.g., mail.google.com → google.com, sub.example.co.uk → example.co.uk
    *
-   * @param {chrome.tabs.Tab[]} tabs
-   * @returns {Map<string, chrome.tabs.Tab[]>}
+   * @param {string} hostname
+   * @returns {string}
    */
+  function getMainDomain(hostname) {
+    const parts = hostname.split(".");
+
+    // For short hostnames (e.g., localhost, example.com), return as-is
+    if (parts.length <= 2) return hostname;
+
+    const tld = parts[parts.length - 1];
+    const sld = parts[parts.length - 2];
+
+    // If TLD is a 2-letter country code and the SLD is a common category
+    // domain, treat it as a two-part TLD — main domain is the last 3 parts.
+    // e.g., .co.uk, .com.au, .co.jp, .org.uk, .net.au, .gov.uk, .ac.uk
+    if (
+      tld.length === 2 &&
+      /^(co|com|org|net|gov|edu|ac|ne|or|go|mil|gv)$/i.test(sld)
+    ) {
+      return parts.slice(-3).join(".");
+    }
+
+    // Default: main domain is the last 2 parts
+    return parts.slice(-2).join(".");
+  }
+
   function groupByDomain(tabs) {
     const map = new Map();
 
     for (const tab of tabs) {
-      let hostname = "Other";
+      let domain = "Other";
 
       if (tab.url) {
         try {
           const url = new URL(tab.url);
           if (url.protocol === "http:" || url.protocol === "https:") {
-            hostname = url.hostname;
+            domain = getMainDomain(url.hostname);
           }
         } catch {
           // Invalid URL, fall through to "Other"
         }
       }
 
-      if (!map.has(hostname)) {
-        map.set(hostname, []);
+      if (!map.has(domain)) {
+        map.set(domain, []);
       }
-      map.get(hostname).push(tab);
+      map.get(domain).push(tab);
     }
 
     return map;
