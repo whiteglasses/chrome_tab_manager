@@ -5,11 +5,22 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentTabs = [];
   let currentGroupMode = "domain";
 
+  // Persistent store for openerTabId (cleared after tab creation,
+  // so we capture it early and keep it for "by parent" grouping)
+  const tabParents = new Map();
+
   // Fetch tabs from the current browser window (sidebar lives inside it)
   chrome.tabs.query({ currentWindow: true }, (tabs) => {
     if (chrome.runtime.lastError) {
       container.innerHTML = `<div class="empty-state">Error: ${chrome.runtime.lastError.message}</div>`;
       return;
+    }
+
+    // Capture openerTabId from existing tabs before it gets cleared
+    for (const tab of tabs) {
+      if (tab.openerTabId) {
+        tabParents.set(tab.id, tab.openerTabId);
+      }
     }
 
     currentTabs = tabs;
@@ -60,8 +71,19 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshTimer = setTimeout(refreshTabs, 300);
   }
 
-  chrome.tabs.onCreated.addListener(debouncedRefresh);
-  chrome.tabs.onRemoved.addListener(debouncedRefresh);
+  // Capture openerTabId at creation time, clean up on removal
+  chrome.tabs.onCreated.addListener((tab) => {
+    if (tab.openerTabId) {
+      tabParents.set(tab.id, tab.openerTabId);
+    }
+    debouncedRefresh();
+  });
+
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    tabParents.delete(tabId);
+    debouncedRefresh();
+  });
+
   chrome.tabs.onUpdated.addListener(debouncedRefresh);
   chrome.tabs.onMoved.addListener(debouncedRefresh);
   chrome.tabs.onActivated.addListener(debouncedRefresh);
@@ -154,8 +176,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     for (const tab of tabs) {
-      if (tab.openerTabId && tabMap.has(tab.openerTabId)) {
-        parentOf.set(tab.id, tabMap.get(tab.openerTabId));
+      // Prefer live openerTabId, fall back to stored value
+      const parentId = tab.openerTabId || tabParents.get(tab.id);
+      if (parentId && tabMap.has(parentId)) {
+        parentOf.set(tab.id, tabMap.get(parentId));
       }
     }
 
