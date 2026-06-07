@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Tab Grouper",
-  "version": "1.0.0",
-  "description": "Group and manage your Chrome tabs by domain",
+  "version": "0.3.3",
+  "description": "Group and manage your Chrome tabs by domain, or parent",
   "permissions": ["tabs", "sidePanel"],
   "background": {
     "service_worker": "background.js"
