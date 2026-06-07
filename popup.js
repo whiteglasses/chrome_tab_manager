@@ -1,9 +1,13 @@
 document.addEventListener("DOMContentLoaded", () => {
   const container = document.getElementById("groups-container");
+  const groupingSelect = document.getElementById("grouping-select");
 
   // Get the browser window ID passed from the background script
   const params = new URLSearchParams(window.location.search);
   const windowId = Number(params.get("windowId"));
+
+  let currentTabs = [];
+  let currentGroupMode = "domain";
 
   // Fetch tabs from the browser window the extension was called from
   chrome.tabs.query({ windowId: windowId }, (tabs) => {
@@ -12,10 +16,31 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const groups = groupByDomain(tabs);
-    renderGroups(groups);
+    currentTabs = tabs;
+    renderByMode(currentGroupMode);
     setupFilter();
   });
+
+  // Re-render when grouping mode changes
+  groupingSelect.addEventListener("change", (e) => {
+    currentGroupMode = e.target.value;
+    renderByMode(currentGroupMode);
+  });
+
+  function renderByMode(mode) {
+    let groups;
+    switch (mode) {
+      case "creation":
+        groups = groupByCreationTime(currentTabs);
+        break;
+      case "parent":
+        groups = groupByParent(currentTabs);
+        break;
+      default:
+        groups = groupByDomain(currentTabs);
+    }
+    renderGroups(groups);
+  }
 
   /**
    * Extracts the main domain from a hostname by stripping subdomains.
@@ -74,11 +99,82 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
+   * Returns tabs sorted by creation time (tab index, newest first)
+   * as a single flat group.
+   *
+   * @param {chrome.tabs.Tab[]} tabs
+   * @returns {Map<string, chrome.tabs.Tab[]>}
+   */
+  function groupByCreationTime(tabs) {
+    const sorted = [...tabs].sort((a, b) => b.index - a.index);
+    const map = new Map();
+    map.set("Tabs", sorted);
+    return map;
+  }
+
+  /**
+   * Groups tabs by their parent tab (the tab that opened them).
+   * Each parent tab with children becomes a group header. Tabs
+   * without a parent go into "Other".
+   *
+   * @param {chrome.tabs.Tab[]} tabs
+   * @returns {Map<string, chrome.tabs.Tab[]>}
+   */
+  function groupByParent(tabs) {
+    // Build a lookup of tab.id -> tab, and parentOf: childId -> parent tab
+    const tabMap = new Map();
+    const parentOf = new Map();
+
+    for (const tab of tabs) {
+      tabMap.set(tab.id, tab);
+    }
+
+    for (const tab of tabs) {
+      if (tab.openerTabId && tabMap.has(tab.openerTabId)) {
+        parentOf.set(tab.id, tabMap.get(tab.openerTabId));
+      }
+    }
+
+    // Walk up the parent chain to find the root ancestor
+    function findRoot(tab, visited = new Set()) {
+      if (!parentOf.has(tab.id)) return tab;
+      if (visited.has(tab.id)) return tab; // cycle safety
+      visited.add(tab.id);
+      return findRoot(parentOf.get(tab.id), visited);
+    }
+
+    // Group all tabs under their root ancestor
+    const rootGroups = new Map();
+
+    for (const tab of tabs) {
+      const root = findRoot(tab);
+      if (!rootGroups.has(root.id)) {
+        rootGroups.set(root.id, { root, members: [] });
+      }
+      rootGroups.get(root.id).members.push(tab);
+    }
+
+    // Convert to group name → tabs, sorted by size (largest first)
+    const result = new Map();
+    const sorted = [...rootGroups.values()].sort(
+      (a, b) => b.members.length - a.members.length,
+    );
+
+    for (const { root, members } of sorted) {
+      result.set(root.title || root.url || "Untitled", members);
+    }
+
+    return result;
+  }
+
+  /**
    * Renders all domain groups into the container.
    *
    * @param {Map<string, chrome.tabs.Tab[]>} groups
    */
   function renderGroups(groups) {
+    container.innerHTML = "";
+
     // Sort groups: "Other" last, rest alphabetically
     const sortedEntries = [...groups.entries()].sort(([a], [b]) => {
       if (a === "Other") return 1;

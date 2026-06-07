@@ -86,6 +86,39 @@ body {
     display: block;
 }
 
+/* Grouping bar */
+.grouping-bar {
+    margin: 6px 8px 0 8px;
+    flex-shrink: 0;
+}
+
+#grouping-select {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: inherit;
+    font-weight: 500;
+    background: #f5f5f5;
+    color: #555555;
+    outline: none;
+    cursor: pointer;
+    transition:
+        border-color 0.15s,
+        background 0.15s;
+    appearance: auto;
+}
+
+#grouping-select:hover {
+    background: #ebebeb;
+}
+
+#grouping-select:focus {
+    border-color: #1565c0;
+    background: #ffffff;
+}
+
 /* Scrollable container - fills the full popup height */
 #groups-container {
     flex: 1;
