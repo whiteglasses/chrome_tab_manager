@@ -2,10 +2,15 @@
 let popupWindowId = null;
 
 chrome.action.onClicked.addListener(() => {
-  // If a popup is already open, close it
+  // If a popup is already open, bring it to the front
   if (popupWindowId !== null) {
-    chrome.windows.remove(popupWindowId);
-    popupWindowId = null;
+    chrome.windows.update(popupWindowId, { focused: true }, (win) => {
+      if (chrome.runtime.lastError) {
+        // Window was closed externally, create a new one
+        popupWindowId = null;
+        createPopup();
+      }
+    });
     return;
   }
 
