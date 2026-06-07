@@ -2,15 +2,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const container = document.getElementById("groups-container");
   const groupingSelect = document.getElementById("grouping-select");
 
-  // Get the browser window ID passed from the background script
-  const params = new URLSearchParams(window.location.search);
-  const windowId = Number(params.get("windowId"));
-
   let currentTabs = [];
   let currentGroupMode = "domain";
 
-  // Fetch tabs from the browser window the extension was called from
-  chrome.tabs.query({ windowId: windowId }, (tabs) => {
+  // Fetch tabs from the current browser window (sidebar lives inside it)
+  chrome.tabs.query({ currentWindow: true }, (tabs) => {
     if (chrome.runtime.lastError) {
       container.innerHTML = `<div class="empty-state">Error: ${chrome.runtime.lastError.message}</div>`;
       return;
@@ -40,7 +36,35 @@ document.addEventListener("DOMContentLoaded", () => {
         groups = groupByDomain(currentTabs);
     }
     renderGroups(groups);
+
+    // Re-apply the filter after re-rendering
+    const filterInput = document.getElementById("filter-input");
+    if (filterInput && filterInput.value) {
+      filterInput.dispatchEvent(new Event("input"));
+    }
   }
+
+  // --- Auto-refresh on tab changes ---
+  let refreshTimer = null;
+
+  function refreshTabs() {
+    chrome.tabs.query({ currentWindow: true }, (tabs) => {
+      if (chrome.runtime.lastError) return;
+      currentTabs = tabs;
+      renderByMode(currentGroupMode);
+    });
+  }
+
+  function debouncedRefresh() {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refreshTabs, 300);
+  }
+
+  chrome.tabs.onCreated.addListener(debouncedRefresh);
+  chrome.tabs.onRemoved.addListener(debouncedRefresh);
+  chrome.tabs.onUpdated.addListener(debouncedRefresh);
+  chrome.tabs.onMoved.addListener(debouncedRefresh);
+  chrome.tabs.onActivated.addListener(debouncedRefresh);
 
   /**
    * Extracts the main domain from a hostname by stripping subdomains.
@@ -248,6 +272,7 @@ document.addEventListener("DOMContentLoaded", () => {
    */
   function createTabItem(tab, detailsEl, ulEl, titleSpan) {
     const li = document.createElement("li");
+    if (tab.active) li.classList.add("active-tab");
 
     // Store tab data for filtering
     li.dataset.title = (tab.title || "").toLowerCase();

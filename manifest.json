@@ -3,9 +3,12 @@
   "name": "Tab Grouper",
   "version": "1.0.0",
   "description": "Group and manage your Chrome tabs by domain",
-  "permissions": ["tabs"],
+  "permissions": ["tabs", "sidePanel"],
   "background": {
     "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidebar.html"
   },
   "action": {
     "default_title": "Tab Grouper",

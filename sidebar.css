@@ -10,6 +10,7 @@
 html,
 body {
     height: 100%;
+    width: 100%;
 }
 
 body {
@@ -21,7 +22,7 @@ body {
     font-size: 13px;
     background: #ffffff;
     color: #1a1a1a;
-    width: 320px;
+    min-width: 280px;
 }
 
 /* Filter bar */
@@ -224,6 +225,18 @@ li {
 
 li:last-child {
     border-bottom: none;
+}
+
+li.active-tab {
+    background: #ffffcc;
+}
+
+li.active-tab:hover {
+    background: #fff3b3;
+}
+
+li.active-tab .tab-title {
+    color: #666600;
 }
 
 li:hover {
