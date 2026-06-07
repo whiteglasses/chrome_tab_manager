@@ -218,47 +218,53 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
-   * Creates a <details> element for a domain group.
+   * Creates a collapsible group div for a domain.
    *
    * @param {string} domain
    * @param {chrome.tabs.Tab[]} tabs
-   * @returns {HTMLDetailsElement}
+   * @returns {HTMLDivElement}
    */
   function createGroupElement(domain, tabs) {
-    const details = document.createElement("details");
-    details.open = true;
+    const group = document.createElement("div");
+    group.className = "group open";
 
-    // --- Summary (header) ---
-    const summary = document.createElement("summary");
+    // --- Header ---
+    const header = document.createElement("div");
+    header.className = "group-header";
 
     const titleSpan = document.createElement("span");
     titleSpan.className = "group-title";
     titleSpan.textContent = `${domain} (${tabs.length})`;
-    summary.appendChild(titleSpan);
+    header.appendChild(titleSpan);
 
     const closeGroupBtn = document.createElement("button");
     closeGroupBtn.className = "close-group-btn";
     closeGroupBtn.textContent = "✕";
     closeGroupBtn.title = "Close all tabs in this group";
     closeGroupBtn.addEventListener("click", (event) => {
-      event.preventDefault();
       event.stopPropagation();
-      closeGroup(details, tabs);
+      closeGroup(group, tabs);
     });
-    summary.appendChild(closeGroupBtn);
+    header.appendChild(closeGroupBtn);
 
-    details.appendChild(summary);
+    // Click header to toggle collapse
+    header.addEventListener("click", (event) => {
+      if (event.target.closest(".close-group-btn")) return;
+      group.classList.toggle("open");
+    });
+
+    group.appendChild(header);
 
     // --- Tab list ---
     const ul = document.createElement("ul");
 
     for (const tab of tabs) {
-      const li = createTabItem(tab, details, ul, titleSpan);
+      const li = createTabItem(tab, group, ul, titleSpan);
       ul.appendChild(li);
     }
 
-    details.appendChild(ul);
-    return details;
+    group.appendChild(ul);
+    return group;
   }
 
   /**
@@ -398,7 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // Toggle clear button visibility
       clearBtn.style.display = query ? "block" : "none";
 
-      const allGroups = container.querySelectorAll("details");
+      const allGroups = container.querySelectorAll(".group");
 
       for (const group of allGroups) {
         const items = group.querySelectorAll("li");
@@ -421,7 +427,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // Check if any group has visible items
-      const anyVisible = [...container.querySelectorAll("details")].some(
+      const anyVisible = [...container.querySelectorAll(".group")].some(
         (g) => g.style.display !== "none",
       );
 
